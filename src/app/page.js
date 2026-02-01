@@ -1,65 +1,137 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+
+const Map = dynamic(() => import("./components/Map"), { ssr: false });
+
+// simple in-memory cache (MVP)
+const cache = {};
+
+export default function HomePage() {
+  const [address, setAddress] = useState("");
+  const [position, setPosition] = useState([18.5204, 73.8567]); // default Pune
+  const [details, setDetails] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [isLocating, setIsLocating] = useState(true);
+
+  // 📍 Get current location with loader
+  useEffect(() => {
+    console.log("Geolocation available:", "geolocation" in navigator);
+
+    if (!navigator.geolocation) {
+      console.log("Geolocation not supported");
+      setIsLocating(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        console.log("LOCATION:", pos.coords);
+
+        setPosition([
+          pos.coords.latitude,
+          pos.coords.longitude,
+        ]);
+        setIsLocating(false);
+      },
+      (err) => {
+        console.log("GEO ERROR:", err.code, err.message);
+        setIsLocating(false); // fallback to default Pune
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      }
+    );
+  }, []);
+
+  const searchAddress = async () => {
+    if (!address) return;
+
+    const key = address.toLowerCase().trim();
+
+    // ✅ cache hit
+    if (cache[key]) {
+      setPosition(cache[key].position);
+      setDetails(cache[key].details);
+      return;
+    }
+
+    setLoading(true);
+
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${address}, Maharashtra, India`
+    );
+    const data = await res.json();
+
+    if (data.length > 0) {
+      const lat = parseFloat(data[0].lat);
+      const lon = parseFloat(data[0].lon);
+
+      const parts = data[0].display_name.split(",");
+
+      const parsedDetails = {
+        street: parts[0] || "N/A",
+        city: parts[2] || "N/A",
+        state: parts[3] || "N/A",
+      };
+
+      cache[key] = {
+        position: [lat, lon],
+        details: parsedDetails,
+      };
+
+      setPosition([lat, lon]);
+      setDetails(parsedDetails);
+    }
+
+    setLoading(false);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="p-4 space-y-4">
+      <h1 className="text-xl font-bold">Address Lookup</h1>
+
+      {isLocating && (
+        <div className="text-sm text-gray-500">
+          📍 Detecting your current location…
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <input
+          className="border p-2 flex-1"
+          placeholder="Enter address (India, Maharashtra)"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <button
+          onClick={searchAddress}
+          className="bg-black text-white px-4"
+        >
+          {loading ? "Searching..." : "Search"}
+        </button>
+      </div>
+
+      {details && (
+        <div className="text-sm text-gray-600">
+          <div><b>Street:</b> {details.street}</div>
+          <div><b>City:</b> {details.city}</div>
+          <div><b>State:</b> {details.state}</div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {isLocating ? (
+        <div className="h-[400px] flex items-center justify-center border">
+          <div className="text-gray-600">
+            Loading map with your location…
+          </div>
         </div>
-      </main>
-    </div>
+      ) : (
+        <Map position={position} />
+      )}
+    </main>
   );
 }

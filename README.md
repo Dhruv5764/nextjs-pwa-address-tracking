@@ -16,21 +16,60 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+# 📍 Next.js PWA – Address Lookup & Live Tracking (Frontend)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📖 Overview
+This is the **frontend** of the assignment, built using **Next.js**.  
+It provides a map-based UI for:
 
-## Learn More
+- Address lookup
+- Automatic user location detection
+- Displaying locations on a Leaflet map
+- Live tracking of a delivery agent
 
-To learn more about Next.js, take a look at the following resources:
+The application is PWA-ready and focuses on clarity, responsiveness, and extensibility.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🛠 Tech Stack
+- **Next.js (App Router)**
+- **React**
+- **Leaflet**
+- **OpenStreetMap**
+- JavaScript
+- PWA configuration
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 📄 Pages
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 1️⃣ Address Lookup (`/`)
+Features:
+- Detects user’s current location using browser geolocation
+- Shows loader while location is being fetched
+- Allows manual address entry if permission is denied
+- Converts address to latitude/longitude using OpenStreetMap (Nominatim)
+- Displays the location on a Leaflet map
+- Expands address into:
+  - Street
+  - City
+  - State
+- Uses a simple in-memory cache to avoid duplicate address lookups
+
+---
+
+### 2️⃣ Live Delivery Agent Tracking (`/tracking`)
+Features:
+- Fetches live agent location from backend
+- Polls backend every 2 seconds
+- Updates marker position in near real-time on the map
+- Shows loading state until first location update
+
+---
+
+## 🌍 Environment Variables
+
+Create a `.env.local` file in the `frontend` folder:
+
+```env
+NEXT_PUBLIC_BACKEND_URL=http://localhost:4000
